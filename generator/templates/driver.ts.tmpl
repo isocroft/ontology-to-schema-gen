@@ -1,0 +1,55 @@
+// @INFO: Generated. Connects the suites to whatever is being tested.
+import { behaviours } from "./model";
+
+export type Values = Record<string, unknown>;
+
+export interface Call {
+  behaviour: string;
+  actor: string | null;
+  // @HINT: The state to start from; `null` for a behaviour that creates.
+  given: Values | null;
+  input: Values;
+}
+
+export type Outcome = { accepted: true; state: Values } | { accepted: false; reason?: string };
+
+export interface Driver {
+  execute(call: Call): Promise<Outcome>;
+}
+
+// @HINT: The specification itself, executed. It checks the suites, not your software.
+export const referenceDriver: Driver = {
+  async execute({ behaviour, actor, given, input }) {
+    const model = behaviours.find((b) => b.name === behaviour);
+    if (!model) throw new Error(`unknown behaviour ${behaviour}`);
+    if (model.actors.length > 0 && !model.actors.includes(actor ?? "")) {
+      return { accepted: false, reason: "actor" };
+    }
+    const broken = model.requires.find((rule) => !rule.holds(given, input));
+    if (broken) return { accepted: false, reason: broken.name };
+    return { accepted: true, state: model.step(given, input) };
+  },
+};
+
+/**
+ * @HINT:
+ *
+ * Set SPEC_DRIVER to a module that exports `driver` to run the very same
+ * suites against the real system:
+ *
+ *   SPEC_DRIVER=./http-driver.ts npm test
+ *
+ * For each call the driver puts an entity in the `given` state, performs
+ * the behaviour as `actor`, and reads the entity back.
+ */
+export async function loadDriver(): Promise<Driver> {
+  const path = process.env.SPEC_DRIVER;
+  if (!path) return referenceDriver;
+  const { pathToFileURL } = await import("node:url");
+  const { resolve } = await import("node:path");
+  const module = await import(/* @vite-ignore */ pathToFileURL(resolve(path)).href);
+  if (typeof module.driver?.execute !== "function") {
+    throw new Error(`${path} must export a 'driver' with an 'execute' function`);
+  }
+  return module.driver;
+}

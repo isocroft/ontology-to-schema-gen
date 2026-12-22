@@ -1,0 +1,5 @@
+characteristic:
+  entity: Rider
+
+  invariants:
+    suspended_rider_is_idle: notice == suspended implies state == idle

@@ -1,0 +1,16 @@
+behaviour:
+  name: ScheduleTrip
+  kind: create
+  entity: Trip
+  context: DispatchFulfillment # architectural logical boundary
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/dispatch/trips
+
+  input:
+    assignment_id: uuid
+    dispatch_request_id: uuid
+
+  emits: [TripScheduled]

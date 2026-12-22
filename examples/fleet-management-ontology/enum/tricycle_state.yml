@@ -1,0 +1,8 @@
+enum:
+  name: TricycleState
+
+  values:
+    - in_service
+    - idle
+    - impounded
+    - retired

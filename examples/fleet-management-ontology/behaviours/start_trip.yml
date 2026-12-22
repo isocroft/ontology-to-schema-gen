@@ -1,0 +1,15 @@
+behaviour:
+  name: StartTrip
+  entity: Trip
+  context: DispatchFulfillment # architectural logical boundary
+  actors: [ACTOR_RIDER]
+
+  http:
+    method: POST
+    path: /api/v1/dispatch/trips/{tripId}/start
+
+  requires:
+    is_scheduled: status == scheduled
+
+  effects:
+    status: in_progress

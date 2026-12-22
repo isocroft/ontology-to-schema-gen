@@ -1,0 +1,22 @@
+behaviour:
+  name: WriteOffTricycle
+  entity: Tricycle
+  context: FleetMaintenance # architectural logical boundary
+
+  description: >
+    An inspection found the tricycle to be beyond repair. It has to be off the road by then.
+
+  actors: [ACTOR_TECH]
+
+  http:
+    method: POST
+    path: /api/v1/maintenance/vehicles/{vehicleId}/write-off
+
+  # Remove this rule and the generator refuses to continue, with a counterexample
+  requires:
+    is_off_the_road: state != in_service
+
+  effects:
+    condition: fully_damaged
+
+  idempotent: true

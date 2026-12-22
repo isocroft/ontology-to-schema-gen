@@ -1,0 +1,17 @@
+behaviour:
+  name: CancelTrip
+  entity: Trip
+  context: DispatchFulfillment # architectural logical boundary
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/dispatch/trips/{tripId}/cancel
+
+  requires:
+    is_not_finished: status not in [completed, cancelled]
+
+  effects:
+    status: cancelled
+
+  emits: [TripCancelled]

@@ -1,0 +1,38 @@
+ontology:
+  name: Fleet Management ontology
+
+  description: >
+    An ontology map showing the properties and relationships between companies, tricycle, riders, assignments, fleet_managers, trips and fleet_owners in a fleet management system
+
+  entities:
+    - Company
+    - Tricycle
+    - Rider
+    - Person
+    - FleetOwner
+    - FleetManager
+    - Assignment
+    - Trip
+    - Customer
+    - DispatchRequest
+
+  enums:
+    - TricycleCondition
+    - TricycleState
+    - TricycleEnergySource
+    - FleetOwnerStatus
+    - FleetManagerStatus
+    - CompanyStatus
+    - AssignmentState
+    - AssignmentPhase
+    - RiderState
+    - RiderNotice
+    - TripStatus
+    - ConsignmentType
+
+  actors:
+    ACTOR_MANAGER: Fleet manager; schedules trips and assigns vehicles to riders
+    ACTOR_RIDER: Fleet rider; carries out assigned trips
+    ACTOR_TECH: Maintenance technician; inspects and repairs vehicles
+    ACTOR_ADMIN: Fleet super; oversees registration, access and configuration
+    ACTOR_CUSTOMER: Fleet client; creates dispatch requests

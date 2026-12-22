@@ -1,0 +1,41 @@
+entity:
+  name: Assignment
+
+  description: >
+    Assignment links a company's tricycle to one of its rider at a point in time. Rider can only be assigned to one tricycle at a time. An assignment is done by the fleet manager of the fleet owner. It's meant to serve as audit data in the future
+
+  properties:
+
+    id:
+      type: uuid
+      unique: true
+
+    starts_at:
+      type: datetime
+      nullable: false
+
+    ends_at:
+      type: datetime # null = assignment still valid and does not expire
+      nullable: true
+
+    phase:
+      type: AssignmentPhase
+      nullable: false
+
+  relationships:
+
+    assigned_by:
+      target: FleetManager
+      cardinality: one
+
+    utilizes:
+      target: Rider
+      cardinality: one
+
+    utilizes:
+      target: Tricycle
+      cardinality: one
+
+    property_of:
+      target: Company
+      cardinality: one

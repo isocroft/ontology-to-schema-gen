@@ -1,0 +1,7 @@
+enum:
+  name: RiderNotice
+
+  values:
+    - active
+    - inactive
+    - suspended

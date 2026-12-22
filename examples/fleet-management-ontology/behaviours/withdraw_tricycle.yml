@@ -1,0 +1,20 @@
+behaviour:
+  name: WithdrawTricycle
+  entity: Tricycle
+  context: FleetOperation # architectural logical boundary
+
+  description: Takes a tricycle off the road. It can be repeated without harm.
+
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/vehicles/{vehicleId}/withdraw
+
+  requires:
+    is_in_the_fleet: state in [in_service, idle]
+
+  effects:
+    state: idle
+
+  idempotent: true

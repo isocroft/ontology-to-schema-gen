@@ -1,0 +1,41 @@
+entity:
+  name: Company
+
+  description: >
+    A business that manages tricycle fleets, owned by the fleet owner and managed by fleet manager on behalf of the fleet owner
+
+  properties:
+
+    id:
+      type: uuid
+      unique: true
+
+    name:
+      type: string
+      constraint: [REGEX:/^[a-zA-Z -)(]{2,}$/]
+
+    status:
+      type: CompanyStatus
+
+  relationships:
+
+    property_of:
+      target: FleetOwner
+      cardinality: one
+
+    employer_of:
+      target: FleetManager
+      cardinality: zero..one
+      inverse_of: works_for
+
+    owns:
+      target: Tricycle
+      cardinality: many
+
+    employer_of:
+      target: Rider
+      cardinality: many
+
+    utilizes_process:
+      target: Assignment
+      cardinality: many

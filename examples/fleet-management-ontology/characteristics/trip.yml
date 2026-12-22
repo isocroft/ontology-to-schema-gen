@@ -1,0 +1,14 @@
+characteristic:
+  entity: Trip
+
+  invariants:
+    completed_trip_has_an_odometer_reading: status == completed implies odometer_end is not null
+    odometer_is_not_negative: odometer_end is null or odometer_end >= 0
+
+  lifecycle:
+    property: status
+    initial: scheduled
+    terminal: [completed, cancelled]
+    transitions:
+      scheduled: [in_progress, cancelled]
+      in_progress: [completed, cancelled]

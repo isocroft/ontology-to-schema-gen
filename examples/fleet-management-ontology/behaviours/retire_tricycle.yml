@@ -1,0 +1,29 @@
+behaviour:
+  name: RetireTricycle
+  entity: Tricycle
+  context: FleetOperation # architectural logical boundary
+
+  description: Removes a tricycle from the fleet for good.
+
+  actors: [ACTOR_ADMIN]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/vehicles/{vehicleId}/retire
+
+  requires:
+    is_off_the_road: state in [idle, impounded]
+
+  effects:
+    state: retired
+
+  emits: [VehicleRetired]
+
+  examples:
+    - name: an impounded tricycle can be retired
+      given: { state: impounded, condition: fully_damaged, capacity_kg: 250 }
+      then: { state: retired, condition: fully_damaged }
+
+    - name: a tricycle in service can not be retired
+      given: { state: in_service, condition: operable, capacity_kg: 250 }
+      rejected: true

@@ -1,0 +1,30 @@
+entity:
+  name: Trip
+
+  description: >
+    A trip is scheduled by a fleet manager or automatically by the system. A trip is fulfilled when a dispatch request is serviced by an assignment.
+
+  properties:
+
+    id:
+      type: uuid
+      unique: true
+
+    status:
+      type: TripStatus
+      nullable: false
+
+    odometer_end:
+      type: double
+      nullable: true # unknown until the trip is completed
+      constraint: [PRECISION: 10, 2]
+
+  relationships:
+
+    utilizes:
+      target: Assignment
+      cardinality: one
+
+    utilizes:
+      target: DispatchRequest
+      cardinality: one

@@ -1,0 +1,20 @@
+characteristic:
+  entity: Tricycle
+
+  description: >
+    The state and the condition of a tricycle are separate, but not every combination makes sense.
+
+  invariants:
+    not_in_service_when_fully_damaged: not (state == in_service and condition == fully_damaged)
+    capacity_is_positive: capacity_kg > 0
+
+  lifecycle:
+    property: state
+    initial: idle
+    terminal: [retired]
+    transitions:
+      idle: [in_service, impounded, retired]
+      in_service: [idle, impounded]
+      impounded: [idle, retired]
+
+  immutable: [vehicle_identification_number]

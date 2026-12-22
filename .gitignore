@@ -63,7 +63,9 @@ Thumbs.db
 .vscode/
 
 # Binary
-ontology-to-schema-gen
+deps
 
 # Generated schema
 files
+generated
+node_modules

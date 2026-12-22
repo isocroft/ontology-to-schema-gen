@@ -1,0 +1,58 @@
+behaviour:
+  name: RegisterTricycle
+  kind: create
+  entity: Tricycle
+  context: FleetOperation # architectural logical boundary
+
+  description: >
+    Adds a tricycle to the fleet. It is idle until it is put into service.
+
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/vehicles
+
+  input:
+    vehicle_identification_number:
+      type: string
+      constraint: [REGEX:/^[A-Z0-9]{17}$/]
+    license_plate_number:
+      type: string
+      constraint: [REGEX:/^[A-Z]{3}[-]([0-9][0-9][1-9])[A-Z]{2}$/]
+    capacity_kg:
+      type: double
+      constraint: [PRECISION: 10, 2]
+    fuel_type:
+      type: TricycleEnergySource
+
+  requires:
+    capacity_is_positive: input.capacity_kg > 0
+
+  effects:
+    vehicle_identification_number: input.vehicle_identification_number
+    license_plate_number: input.license_plate_number
+    capacity_kg: input.capacity_kg
+    fuel_type: input.fuel_type
+
+  ensures:
+    is_available: state == idle and condition == operable
+
+  emits: [VehicleRegistered]
+
+  examples:
+    - name: registers an idle and operable tricycle
+      input:
+        vehicle_identification_number: 1HGCR2F83HA000000
+        license_plate_number: ABC-123RT
+        capacity_kg: 250
+        fuel_type: diesel
+      then: { state: idle, condition: operable, capacity_kg: 250 }
+
+    - name: refuses a tricycle that can not carry anything
+      input:
+        vehicle_identification_number: 1HGCR2F83HA000000
+        license_plate_number: ABC-123RT
+        capacity_kg: 0
+        fuel_type: diesel
+      rejected: true

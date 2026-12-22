@@ -1,0 +1,39 @@
+behaviour:
+  name: EndAssignment
+  entity: Assignment
+  context: FleetOperation # architectural logical boundary
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/assignments/{assignmentId}/end
+
+  input:
+    ends_at: datetime
+
+  requires:
+    is_open: ends_at is null
+    is_not_on_trip: phase != on_trip
+    ends_after_it_starts: input.ends_at > starts_at
+
+  effects:
+    ends_at: input.ends_at
+
+  ensures:
+    phase_is_unchanged: phase == old.phase
+
+  examples:
+    - name: a queued assignment can end
+      given: { starts_at: 10, phase: queued }
+      input: { ends_at: 20 }
+      then: { starts_at: 10, ends_at: 20 }
+
+    - name: an assignment can not end before it starts
+      given: { starts_at: 10, phase: queued }
+      input: { ends_at: 5 }
+      rejected: true
+
+    - name: an assignment can not end during a trip
+      given: { starts_at: 10, phase: on_trip }
+      input: { ends_at: 20 }
+      rejected: true

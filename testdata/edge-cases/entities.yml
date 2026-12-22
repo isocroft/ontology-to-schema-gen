@@ -1,0 +1,83 @@
+# @HINT: Many documents in one file; only properties, no relationships
+entity:
+  name: HTTPServer
+  description: "Quotes \" and: colons # and hashes"
+  properties:
+    id:
+      type: int64
+    hostName:
+      type: string
+      unique: true
+      constraint: [MIN_LENGTH: 2, MAX_LENGTH: 100, REGEX:/^[a-z\d]([a-z\d-]{0,61}[a-z\d])?$/i]
+    protocol:
+      type: Answer
+      default: "yes"
+    aVeryLongPropertyNameThatGoesOnAndOnUntilNoDatabaseWouldAcceptItAsAColumn:
+      type: boolean
+      default: true
+    aVeryLongPropertyNameThatGoesOnAndOnUntilNoDatabaseWouldAcceptItAsAnIndex:
+      type: text
+      unique: true
+    load:
+      type: decimal
+      constraint: [PRECISION: 5, 2, MIN: 0, MAX: 100.5] # trailing comment
+---
+# @HINT: Only relationships: no id, no properties
+entity:
+  name: Node
+  relationships:
+    peers:
+      target: Node
+      cardinality: zero..many
+    parent:
+      target: Node
+      cardinality: zero..one
+    children:
+      target: Node
+      cardinality: many
+      inverse_of: parent
+    runs_on:
+      target: HTTPServer
+      cardinality: one
+    backs_up_to:
+      target: HTTPServer
+      cardinality: one..many
+---
+# @HINT: Two entities that can not exist without each other
+entity:
+  name: Chicken
+  properties: { id: { type: uuid } }
+  relationships:
+    hatched_from: { target: Egg, cardinality: one, inverse_of: none }
+---
+entity:
+  name: Egg
+  properties: { id: { type: uuid } }
+  relationships:
+    laid_by: { target: Chicken, cardinality: one, inverse_of: none }
+---
+entity:
+  name: Threshold
+  properties:
+    id: { type: uuid }
+    end:
+      type: Phase
+    hold:
+      type: Hold
+      nullable: true
+    backup:
+      type: Hold
+    is_open:
+      type: boolean
+      nullable: false
+    low:
+      type: decimal
+      nullable: false
+    high:
+      type: decimal
+    note:
+      type: string
+    first-seen:
+      type: datetime
+    payload:
+      type: json

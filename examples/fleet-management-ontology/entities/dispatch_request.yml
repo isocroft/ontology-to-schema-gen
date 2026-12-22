@@ -1,0 +1,33 @@
+entity:
+  name: DispatchRequest
+
+  description: >
+    A dispatch request is received by a fleet manager or automatically by the system. A dispatch request is the basis for a trip.
+
+  properties:
+
+    id:
+      type: uuid
+      unique: true
+
+    pickup_location:
+      type: object
+      constraint: [JSON: `{ "lat": number, "lng": number, "landmark": string }`]
+
+    dropoff_location:
+      type: object
+      constraint: [JSON: `{ "lat": number, "lng": number, "landmark": string }`]
+
+    consignment_type:
+      type: ConsignmentType
+
+  relationships:
+
+    submitted_by:
+      target: Customer
+      cardinality: one
+
+    utilized_for:
+      target: Trip
+      cardinality: zero..one # a request exists before its trip does
+      inverse_of: utilizes

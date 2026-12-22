@@ -1,0 +1,32 @@
+behaviour:
+  name: AllocateAssignment
+  kind: create
+  entity: Assignment
+  context: FleetOperation # architectural logical boundary
+
+  description: >
+    Links a rider to a tricycle. That neither of them has another open assignment is
+    guarded by the uniqueness rules of Assignment.
+
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/assignments
+
+  input:
+    rider_id: uuid
+    vehicle_id: uuid
+    starts_at: datetime
+
+  effects:
+    starts_at: input.starts_at
+    phase: queued
+
+  ensures:
+    is_open: ends_at is null
+
+  examples:
+    - name: a new assignment is queued and open
+      input: { rider_id: r1, vehicle_id: v1, starts_at: 10 }
+      then: { starts_at: 10, ends_at: null, phase: queued }

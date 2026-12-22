@@ -1,0 +1,7 @@
+enum:
+  name: TricycleCondition
+
+  values:
+    - operable
+    - needs_repair
+    - fully_damaged

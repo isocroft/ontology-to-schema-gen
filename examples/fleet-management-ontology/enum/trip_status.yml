@@ -1,0 +1,8 @@
+enum:
+  name: TripStatus
+
+  values:
+    - scheduled
+    - in_progress
+    - completed # used by `PATCH /api/v1/dispatch/trips/{tripId}/status`
+    - cancelled

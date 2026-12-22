@@ -1,0 +1,57 @@
+// @INFO: Generated. One test per example, plus when it runs and who may (not) perform each behaviour.
+import { beforeAll, describe, expect, it } from "vitest";
+import { actors, behaviours, entities } from "./model";
+import { loadDriver, type Driver } from "./driver";
+
+let driver: Driver;
+beforeAll(async () => {
+  driver = await loadDriver();
+});
+
+for (const behaviour of behaviours) {
+  const allowed = behaviour.actors[0] ?? null;
+
+  describe(behaviour.name, () => {
+    it("runs when its rules hold", async () => {
+      const outcome = await driver.execute({ behaviour: behaviour.name, actor: allowed, ...behaviour.witness });
+      expect(outcome.accepted).toBe(true);
+    });
+
+    for (const example of behaviour.examples) {
+      it(example.name, async () => {
+        const outcome = await driver.execute({
+          behaviour: behaviour.name,
+          actor: allowed,
+          given: example.given,
+          input: example.input,
+        });
+
+        if (example.rejected) {
+          expect(outcome.accepted).toBe(false);
+          return;
+        }
+
+        expect(outcome).toMatchObject({ accepted: true, state: example.then });
+      });
+    }
+
+    it.each(behaviour.actors)("can be performed by %s", async (actor) => {
+      const outcome = await driver.execute({ behaviour: behaviour.name, actor, ...behaviour.witness });
+      expect(outcome.accepted).toBe(true);
+    });
+
+    const others = behaviour.actors.length > 0 ? actors.filter((a) => !behaviour.actors.includes(a)) : [];
+    it.each(others)("can not be performed by %s", async (actor) => {
+      const outcome = await driver.execute({ behaviour: behaviour.name, actor, ...behaviour.witness });
+      expect(outcome.accepted).toBe(false);
+    });
+  });
+}
+
+describe("specification", () => {
+  it.each(entities.map((e) => [e.name, e] as const))("%s has at least one valid state", (_, entity) => {
+    for (const invariant of entity.invariants) {
+      expect(invariant.holds(entity.validState), invariant.source).toBe(true);
+    }
+  });
+});

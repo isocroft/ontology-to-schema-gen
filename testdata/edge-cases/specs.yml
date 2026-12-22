@@ -1,0 +1,58 @@
+characteristic:
+  entity: Threshold
+  invariants:
+    low_is_below_high: high is null or low < high
+    low_is_in_range: low >= -0.25 and low <= 99.5
+    held_when_ended: end == end implies hold != off
+    note_when_open: is_open implies (note is null or note != 'closed')
+    backup_differs: hold is null or hold != backup
+  lifecycle:
+    property: end
+    initial: in
+    terminal: [where]
+    transitions:
+      in: [end]
+      end: [in, where]
+  immutable: [first-seen, payload]
+  uniqueness:
+    one_open_note: { on: [note, hold], when: is_open and note is not null }
+---
+behaviour:
+  name: OpenThreshold
+  kind: create
+  entity: Threshold
+  effects:
+    is_open: true
+    low: 0.5
+---
+behaviour:
+  name: MoveThreshold
+  entity: Threshold
+  actors: [ADMIN]
+  input:
+    to: { type: Phase }
+    low: { type: decimal, nullable: true }
+    reason: { type: string, nullable: true }
+  requires:
+    - end == in and input.to == end or end == end and input.to in [in, where]
+    - input.to != end or hold is null or hold == 'on hold'
+    - input.low is null or input.low > low
+    - input.reason != 'closed'
+  effects:
+    end: input.to
+    note: input.reason
+    high: old.high
+  ensures:
+    moved: end != old.end
+    noted: note == input.reason
+    same_low: low == old.low
+---
+behavior:
+  name: CloseThreshold
+  entity: Threshold
+  effects: { is_open: false, hold: null }
+  idempotent: true
+  examples:
+    - name: "closes \"it\""
+      given: { end: in, is_open: true, low: 1.5, hold: on hold, high: 2 }
+      then: { is_open: false, hold: null, high: 2 }

@@ -1,0 +1,90 @@
+// @INFO: Generated. Shared helpers and types for `model.ts`.
+
+// @NOTE: A point in time is a number (e.g. epoch milliseconds), never a formatted string.
+export type Instant = number;
+
+export const isNull = (a: unknown): boolean => a === null || a === undefined;
+export const eq = (a: unknown, b: unknown): boolean => (isNull(a) ? isNull(b) : a === b);
+export const ne = (a: unknown, b: unknown): boolean => !eq(a, b);
+
+// @HINT: An ordering with null is always false.
+type Ordered = number | null;
+export const lt = (a: Ordered, b: Ordered): boolean => a !== null && b !== null && a < b;
+export const le = (a: Ordered, b: Ordered): boolean => a !== null && b !== null && a <= b;
+export const gt = (a: Ordered, b: Ordered): boolean => lt(b, a);
+export const ge = (a: Ordered, b: Ordered): boolean => le(b, a);
+
+// @HINT: What the real system accepts, taken from the constraints of a property.
+export interface Limits {
+  pattern?: string;
+  flags?: string;
+  format?: "email" | "uri";
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  scale?: number;
+  sample?: string;
+}
+
+export interface Field {
+  name: string;
+  kind: "enum" | "bool" | "number" | "instant" | "text" | "opaque";
+  nullable: boolean;
+  values?: string[];
+  limits?: Limits;
+}
+
+export function allows(limits: Limits | undefined, value: unknown): boolean {
+  if (!limits || value === null || value === undefined) return true;
+  if (typeof value === "number") {
+    if (limits.min !== undefined && value < limits.min) return false;
+    if (limits.max !== undefined && value > limits.max) return false;
+    if (limits.scale !== undefined) {
+      const scaled = value * 10 ** limits.scale;
+      return Math.abs(scaled - Math.round(scaled)) < 1e-6;
+    }
+    return true;
+  }
+  if (typeof value !== "string") return true;
+  const length = [...value].length;
+  if (limits.minLength !== undefined && length < limits.minLength) return false;
+  if (limits.maxLength !== undefined && length > limits.maxLength) return false;
+  if (limits.format === "email" && !value.includes("@")) return false;
+  if (limits.format === "uri" && !value.includes("://")) return false;
+  return limits.pattern === undefined || pattern(limits).test(value);
+}
+
+// @NOTE: `g` and `y` make `test` remember where it stopped, so they are left out.
+export const pattern = (limits: Limits): RegExp =>
+  new RegExp(limits.pattern ?? "", (limits.flags ?? "").replace(/[gy]/g, ""));
+
+export interface Invariant<S> {
+  name: string;
+  source: string;
+  holds: (s: S) => boolean;
+}
+
+export interface EntityModel<S> {
+  name: string;
+  fields: Field[];
+  invariants: Invariant<S>[];
+  lifecycle?: { property: string; initial: string; transitions: Record<string, string[]> };
+  immutable: string[];
+  validState: S;
+}
+
+export interface BehaviourModel<S, I> {
+  name: string;
+  entity: string;
+  kind: "create" | "update";
+  actors: string[];
+  http?: { method: string; path: string; success: number };
+  idempotent: boolean;
+  fields: Field[];
+  requires: { name: string; source: string; holds: (s: S, input: I) => boolean }[];
+  step: (old: S, input: I) => S;
+  ensures: { name: string; source: string; holds: (s: S, old: S, input: I) => boolean }[];
+  examples: { name: string; given: S | null; input: I; then?: Partial<S>; rejected?: boolean }[];
+  witness: { given: S | null; input: I };
+}

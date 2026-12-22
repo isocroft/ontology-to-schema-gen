@@ -1,0 +1,17 @@
+behaviour:
+  name: ImpoundTricycle
+  entity: Tricycle
+  context: FleetOperation # architectural logical boundary
+  actors: [ACTOR_ADMIN]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/vehicles/{vehicleId}/impound
+
+  requires:
+    is_not_retired: state != retired
+
+  effects:
+    state: impounded
+
+  idempotent: true

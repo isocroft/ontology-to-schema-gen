@@ -1,0 +1,15 @@
+behaviour:
+  name: ReleaseTricycle
+  entity: Tricycle
+  context: FleetOperation # architectural logical boundary
+  actors: [ACTOR_ADMIN]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/vehicles/{vehicleId}/release
+
+  requires:
+    is_impounded: state == impounded
+
+  effects:
+    state: idle

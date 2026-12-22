@@ -1,0 +1,197 @@
+// @INFO: Generated. Tries many random states and inputs instead of a few chosen ones.
+import fc from "fast-check";
+import { beforeAll, describe, expect, it } from "vitest";
+import { behaviours, entities, interestingNumbers } from "./model";
+import { loadDriver, type Driver, type Values } from "./driver";
+import { allows, eq, pattern, type BehaviourModel, type EntityModel, type Field } from "./rules";
+
+const numRuns = Number(process.env.SPEC_RUNS ?? 100);
+const timeout = Number(process.env.SPEC_TIMEOUT ?? 60_000);
+
+let driver: Driver;
+beforeAll(async () => {
+  driver = await loadDriver();
+});
+
+// @HINT: Numbers within the limits; e.g. PRECISION 10, 2 gives whole cents up to 99999999.99
+function numberOf(field: Field): fc.Arbitrary<number> {
+  const { limits } = field;
+  if (!limits) return fc.oneof(fc.constantFrom(...interestingNumbers), fc.integer({ min: -1_000, max: 1_000_000 }));
+
+  const unit = 10 ** (limits.scale ?? 0);
+  const low = Math.ceil((limits.min ?? -1_000) * unit);
+  const high = Math.floor((limits.max ?? 1_000_000) * unit);
+  const any = fc.integer({ min: Math.min(low, high), max: high }).map((n) => n / unit);
+  const edges = [...interestingNumbers, limits.min, limits.max].filter(
+    (n): n is number => n !== undefined && allows(limits, n),
+  );
+  return edges.length > 0 ? fc.oneof(fc.constantFrom(...edges), any) : any;
+}
+
+/*!
+  @HINT:
+
+  Text that the real system accepts. A few fixed values are mixed in, so that
+  two fields are often equal; that is where rules like `a != b` break.
+*/
+function textOf(field: Field): fc.Arbitrary<string> {
+  const { limits } = field;
+  if (!limits) return fc.constantFrom("a", "b", "c");
+
+  const fixed = [limits.sample, "a", "b", "c"].filter((t): t is string => t !== undefined && allows(limits, t));
+  let any: fc.Arbitrary<string>;
+  if (limits.pattern !== undefined) {
+    any = fc.stringMatching(pattern(limits));
+  } else if (limits.format === "email") {
+    any = fc.emailAddress();
+  } else if (limits.format === "uri") {
+    any = fc.webUrl();
+  } else {
+    const minLength = limits.minLength ?? 0;
+    any = fc.string({ minLength, maxLength: Math.max(minLength, Math.min(limits.maxLength ?? 20, 20)) });
+  }
+  any = any.filter((t) => allows(limits, t));
+  return fixed.length > 0 ? fc.oneof(fc.constantFrom(...fixed), any) : any;
+}
+
+function valueOf(field: Field): fc.Arbitrary<unknown> {
+  const byKind: Record<Field["kind"], () => fc.Arbitrary<unknown>> = {
+    enum: () => fc.constantFrom(...(field.values ?? [])),
+    bool: () => fc.boolean(),
+    number: () => numberOf(field),
+    // @HINT: A small range makes equal and out-of-order moments likely.
+    instant: () => fc.integer({ min: 0, max: 5 }).map((n) => 1_700_000_000_000 + n * 60_000),
+    text: () => textOf(field),
+    opaque: () => fc.constant({}),
+  };
+  const value = byKind[field.kind]();
+  return field.nullable ? fc.option(value, { nil: null }) : value;
+}
+
+const recordOf = (fields: Field[]): fc.Arbitrary<Values> =>
+  fc.record(Object.fromEntries(fields.map((field) => [field.name, valueOf(field)])));
+
+const entityOf = (name: string): EntityModel<any> | undefined => entities.find((e) => e.name === name);
+const isValid = (entity: EntityModel<any> | undefined, state: Values) =>
+  (entity?.invariants ?? []).every((rule) => rule.holds(state));
+const isAllowed = (behaviour: BehaviourModel<any, any>, given: Values | null, input: Values) =>
+  behaviour.requires.every((rule) => rule.holds(given, input));
+
+// @HINT: Any valid starting point; the witness keeps very narrow rules testable.
+function caseOf(behaviour: BehaviourModel<any, any>) {
+  const entity = entityOf(behaviour.entity);
+  const given: fc.Arbitrary<Values | null> =
+    behaviour.kind === "create"
+      ? fc.constant(null)
+      : fc
+          .oneof({ weight: 4, arbitrary: recordOf(entity?.fields ?? []) }, { weight: 1, arbitrary: fc.constant(behaviour.witness.given) })
+          .filter((state) => isValid(entity, state));
+  return fc.oneof(
+    { weight: 4, arbitrary: fc.record({ given, input: recordOf(behaviour.fields) }) },
+    { weight: 1, arbitrary: fc.constant(behaviour.witness as { given: Values | null; input: Values }) },
+  );
+}
+
+function expectValid(entity: EntityModel<any> | undefined, before: Values | null, after: Values) {
+  for (const rule of entity?.invariants ?? []) {
+    expect(rule.holds(after), `invariant ${rule.name}: ${rule.source}`).toBe(true);
+  }
+  if (entity?.lifecycle) {
+    const { property, initial, transitions } = entity.lifecycle;
+    const to = after[property] as string;
+    const reachable = before ? [before[property], ...(transitions[before[property] as string] ?? [])] : [initial];
+    expect(reachable, `lifecycle of ${entity.name}.${property}`).toContain(to);
+  }
+  for (const field of before ? (entity?.immutable ?? []) : []) {
+    expect(eq(after[field], before![field]), `${field} is immutable`).toBe(true);
+  }
+}
+
+for (const behaviour of behaviours) {
+  const entity = entityOf(behaviour.entity);
+  const actor = behaviour.actors[0] ?? null;
+
+  describe(behaviour.name, () => {
+    it("does what the specification says, whenever its rules hold", { timeout }, async () => {
+      await fc.assert(
+        fc.asyncProperty(
+          caseOf(behaviour).filter(({ given, input }) => isAllowed(behaviour, given, input)),
+          async ({ given, input }) => {
+            const outcome = await driver.execute({ behaviour: behaviour.name, actor, given, input });
+            if (!outcome.accepted) throw new Error(`rejected (${outcome.reason ?? "no reason given"})`);
+
+            expect(outcome.state).toMatchObject(behaviour.step(given, input));
+            expectValid(entity, given, outcome.state);
+            for (const rule of behaviour.ensures) {
+              expect(rule.holds(outcome.state, given, input), `ensures ${rule.name}: ${rule.source}`).toBe(true);
+            }
+          },
+        ),
+        { numRuns },
+      );
+    });
+
+    it("is rejected, whenever a rule does not hold", { timeout }, async () => {
+      await fc.assert(
+        fc.asyncProperty(caseOf(behaviour), async ({ given, input }) => {
+          if (isAllowed(behaviour, given, input)) return;
+          const outcome = await driver.execute({ behaviour: behaviour.name, actor, given, input });
+          expect(outcome.accepted).toBe(false);
+        }),
+        { numRuns },
+      );
+    });
+
+    it.runIf(behaviour.idempotent)("can be retried safely", { timeout }, async () => {
+      await fc.assert(
+        fc.asyncProperty(
+          caseOf(behaviour).filter(({ given, input }) => isAllowed(behaviour, given, input)),
+          async ({ given, input }) => {
+            const first = await driver.execute({ behaviour: behaviour.name, actor, given, input });
+            if (!first.accepted) throw new Error("the first attempt was rejected");
+            const second = await driver.execute({ behaviour: behaviour.name, actor, given: first.state, input });
+            expect(second).toEqual(first);
+          },
+        ),
+        { numRuns },
+      );
+    });
+  });
+}
+
+// @HINT: Rules often survive one step and break after three; so take random walks.
+for (const entity of entities) {
+  const updates = behaviours.filter((b) => b.entity === entity.name && b.kind === "update");
+
+  describe.runIf(updates.length > 0)(entity.name, () => {
+    it("stays valid through any sequence of behaviours", { timeout }, async () => {
+      const steps = fc.array(
+        fc.oneof(...updates.map((b) => recordOf(b.fields).map((input) => ({ name: b.name, input })))),
+        { minLength: 1, maxLength: 12 },
+      );
+      const start = fc
+        .oneof({ weight: 4, arbitrary: recordOf(entity.fields) }, { weight: 1, arbitrary: fc.constant(entity.validState as Values) })
+        .filter((state) => isValid(entity, state));
+
+      await fc.assert(
+        fc.asyncProperty(start, steps, async (initial, sequence) => {
+          let state = initial;
+          for (const { name, input } of sequence) {
+            const behaviour = updates.find((b) => b.name === name)!;
+            const outcome = await driver.execute({
+              behaviour: behaviour.name,
+              actor: behaviour.actors[0] ?? null,
+              given: state,
+              input,
+            });
+            expect(outcome.accepted, behaviour.name).toBe(isAllowed(behaviour, state, input));
+            if (!outcome.accepted) continue;
+            expectValid(entity, state, outcome.state);
+            state = outcome.state;
+          }
+        }),
+        { numRuns },
+      );
+    });
+  });
+}

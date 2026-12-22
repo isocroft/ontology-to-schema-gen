@@ -1,0 +1,11 @@
+enum:
+  name: Answer
+  values: [yes, no, "1", "null", it's, 'a: b', back\slash]
+---
+enum:
+  name: Phase
+  values: [in, end, where]
+---
+enum:
+  name: Hold
+  values: [on hold, "off"]

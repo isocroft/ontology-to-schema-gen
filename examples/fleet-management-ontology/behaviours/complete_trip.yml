@@ -1,0 +1,33 @@
+behaviour:
+  name: CompleteTrip
+  entity: Trip
+  context: DispatchFulfillment # architectural logical boundary
+  actors: [ACTOR_RIDER]
+
+  http:
+    method: POST
+    path: /api/v1/dispatch/trips/{tripId}/complete
+
+  input:
+    odometer_end:
+      type: double
+      constraint: [PRECISION: 10, 2]
+
+  requires:
+    is_in_progress: status == in_progress
+    odometer_is_not_negative: input.odometer_end >= 0
+
+  effects:
+    status: completed
+    odometer_end: input.odometer_end
+
+  examples:
+    - name: completing a trip records the odometer
+      given: { status: in_progress }
+      input: { odometer_end: 45210.50 }
+      then: { status: completed, odometer_end: 45210.50 }
+
+    - name: a trip that has not started can not be completed
+      given: { status: scheduled }
+      input: { odometer_end: 45210.50 }
+      rejected: true

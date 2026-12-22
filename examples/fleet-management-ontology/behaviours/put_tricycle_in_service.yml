@@ -1,0 +1,25 @@
+behaviour:
+  name: PutTricycleInService
+  entity: Tricycle
+  context: FleetOperation # architectural logical boundary
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/vehicles/{vehicleId}/activate
+
+  requires:
+    is_idle: state == idle
+    is_not_fully_damaged: condition != fully_damaged
+
+  effects:
+    state: in_service
+
+  examples:
+    - name: an idle tricycle that needs repair can still go into service
+      given: { state: idle, condition: needs_repair, capacity_kg: 250 }
+      then: { state: in_service, condition: needs_repair }
+
+    - name: a fully damaged tricycle can not go into service
+      given: { state: idle, condition: fully_damaged, capacity_kg: 250 }
+      rejected: true

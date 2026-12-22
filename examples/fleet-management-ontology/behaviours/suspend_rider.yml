@@ -1,0 +1,29 @@
+behaviour:
+  name: SuspendRider
+  entity: Rider
+  context: FleetOperation
+
+  description: A rider that is booked or busy has to be freed first (see Assignment Reallocation).
+
+  actors: [ACTOR_ADMIN, ACTOR_MANAGER]
+
+  http:
+    method: POST
+    path: /api/v1/fleet/riders/{riderId}/suspend
+
+  requires:
+    is_idle: state == idle
+
+  effects:
+    notice: suspended
+
+  idempotent: true
+
+  examples:
+    - name: an idle rider can be suspended
+      given: { state: idle, notice: active }
+      then: { state: idle, notice: suspended }
+
+    - name: a rider on a trip can not be suspended
+      given: { state: busy, notice: active }
+      rejected: true

@@ -1,0 +1,42 @@
+entity:
+  name: Rider
+
+  description: >
+    A rider is a person that is employed by a fleet company. Rider can be employed by just one company and is assigned to a tricycle for a period
+
+  properties:
+
+    id:
+      type: uuid
+      unique: true
+
+    state:
+      type: RiderState
+      nullable: false
+
+    notice:
+      type: RiderNotice
+      nullable: false
+
+  relationships:
+
+    is:
+      target: Person
+      cardinality: one
+
+    utilized_for:
+      target: Assignment
+      cardinality: many
+
+    operates:
+      target: Tricycle
+      cardinality: many
+      through: Assignment
+
+    works_for:
+      target: Company
+      cardinality: zero..one
+
+    managed_by:
+      target: FleetManager
+      cardinality: zero..one
