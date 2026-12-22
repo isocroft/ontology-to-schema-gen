@@ -2,23 +2,18 @@ A simple yet robust Golang program that reads a set of ontology references for a
 
 ## Getting Started
 
-You can build the project like so:
+>Clone this repo, update dependencies (i.e. `go mod tidy`) and build the project (i.e. `make build`).
+
+>Then, move the directory where your ontology YAML files are located into the repo project folder and run any of the commands below in a terminal.
 
 ```bash
-$ go mod tidy
-$ go build -o ontology-to-schema-gen .
-```
-
->Then, move to the directory just above the directory where the ontolgy YAML files are located and run any of the commands below in a terminal.
-
-```bash
-$ ./ontology-to-schema-gen \
+$ ./dist/ontology-to-schema-gen \
     -input ./fleet-management-ontology \
     -output ./files
 ```
 
 ```bash
-$ ./ontology-to-schema-gen \
+$ ./dist/ontology-to-schema-gen \
     -input ./fleet-management-ontology \
     -output ./files \
     -sql=true \
@@ -28,7 +23,7 @@ $ ./ontology-to-schema-gen \
 ```
 
 ```bash
-$ ./ontology-to-schema-gen \
+$ ./dist/ontology-to-schema-gen \
     -input ./fleet-management-ontology \
     -output ./files \
     -dump-model=true
@@ -37,7 +32,7 @@ $ ./ontology-to-schema-gen \
 >To generate everything, from the example that comes with this repo:
 
 ```bash
-$ ./ontology-to-schema-gen \
+$ ./dist/ontology-to-schema-gen \
     -input ./examples/fleet-management-ontology \
     -output ./files \
     -sql -tests -lean -strict
