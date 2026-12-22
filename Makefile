@@ -1,6 +1,4 @@
 # @INFO: Builds and tests ontology-to-schema-gen. Run `make help` for the list of targets.
-#
-# @NOTE: Expects the changes from `ontology-to-schema-gen.patch` to be applied.
 
 BINARY  ?= dist/ontology-to-schema-gen
 INPUT   ?= examples/fleet-management-ontology
