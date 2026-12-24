@@ -1,5 +1,19 @@
 A simple yet robust Golang program that reads a set of ontology references for any domain defined in YAML and converts them to schema definitions.
 
+## The Problem
+
+Every codebase eventually hits these walls and usually drifts off the stated requirement specification document(s):
+
+| # | Problem | Symptom |
+|---|---------|---------|
+| 🏚️ | **God Interface** | `types/index.ts` has 1000+ lines, 50 optional fields. Every change is a gamble. |
+| 🔄 | **Repeated Modeling** | Same "User" concept defined in TS interfaces, Zod schemas, SQL tables, API responses — all inconsistent. |
+| 💥 | **Classification Chaos** | 10 boolean flags (`isAdmin`, `isPremium`, `isBanned`...) instead of a discriminated union. 2^n states. |
+| 😰 | **Refactoring Fear** | No systematic framework for deciding `extends` vs composition vs union. All gut feeling. |
+| 📖 | **Knowledge Loss** | Domain knowledge scattered across code comments and Slack messages. New devs need 3 weeks to onboard. |
+
+**The root cause isn't bad code — it's a missing methodology.** You wouldn't build a house without blueprints. Why design a type system without a process?
+
 ## Getting Started
 
 >Clone this repo, update dependencies (i.e. `go mod tidy`) and build the project (i.e. `make build`).
